@@ -103,7 +103,7 @@ hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 .work-meta a:hover { color: var(--accent); }
 .work--img { grid-template-columns: 1fr 220px; align-items: start; }
 .work--img .work-image { width: 100%; }
-.work--img figcaption { display: none; }
+.work--img figcaption { line-height: 1.5; }
 
 
 .research-block { padding: 2.1rem 0; border-top: 1px solid var(--rule); }
@@ -137,6 +137,15 @@ hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 }
 .cv-list li:first-child { border-top: 1px solid var(--rule); }
 .cv-list .cv-desc { font-family: 'Inter', sans-serif; color: var(--muted); font-size: .8rem; }
+
+.cv-entry { margin-bottom: 1.6rem; }
+.cv-head { display: flex; flex-wrap: wrap; align-items: baseline; }
+.cv-head span {
+  margin-left: auto; padding-left: 1.5rem; white-space: nowrap;
+  font-family: 'Inter', sans-serif; font-size: .8rem; color: var(--muted);
+}
+.cv-role { color: var(--muted); margin-top: .15rem; }
+.cv-entry ul { margin: .5rem 0 0 1.2rem; }
 
 
 .teaching-section { margin-bottom: 2.75rem; }
