@@ -287,7 +287,7 @@
       $$
       m_i = F\big(\varphi(t_i)\big) + \varepsilon_i, \qquad
       \dot\varphi(t) = \nu_0 + \dot\nu\,(t - t_0) + \xi(t), \qquad
-      \varepsilon_i \sim \mathcal{N}(0, \sigma_i^2). \tag{1}
+      \varepsilon_i \sim \mathcal{N}(0, \sigma_i^2). \qquad (1)
       $$
 
       <p>Four ingredients, each with a meaning: the <em>rate</em>
@@ -332,7 +332,7 @@
       crossing time is</p>
 
       $$
-      P \sim \frac{R}{c_s} \sim \sqrt{\frac{R^3}{GM}} \;\propto\; \bar\rho^{-1/2}. \tag{2}
+      P \sim \frac{R}{c_s} \sim \sqrt{\frac{R^3}{GM}} \;\propto\; \bar\rho^{-1/2}. \qquad (2)
       $$
 
       <p>The period measures the mean density. With the pulsation constant
@@ -424,7 +424,7 @@
       maps an input \(u(t)\) to a state \(x(t) \in \mathbb{R}^N\) by</p>
 
       $$
-      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t). \tag{3}
+      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t). \qquad (3)
       $$
 
       <p><strong>HiPPO</strong> (Gu et al., 2020) derives \(A\) so that the
@@ -435,7 +435,7 @@
       \(\Delta\),</p>
 
       $$
-      \bar A = \exp(\Delta A), \qquad x_k = \bar A\,x_{k-1} + \bar B\,u_k, \qquad y_k = C\,x_k, \tag{4}
+      \bar A = \exp(\Delta A), \qquad x_k = \bar A\,x_{k-1} + \bar B\,u_k, \qquad y_k = C\,x_k, \qquad (4)
       $$
 
       <p>a recurrence that costs a constant amount per new sample.
@@ -479,7 +479,7 @@
 
       $$
       h_k(n) = e^{\,i k\omega\,\Delta t_n}\, h_k(n-1) + x_n, \qquad
-      \Delta t_n = t_n - t_{n-1}, \qquad k = 1, \dots, K, \tag{5}
+      \Delta t_n = t_n - t_{n-1}, \qquad k = 1, \dots, K, \qquad (5)
       $$
 
       <p>with \(x_n = m_n - \bar m\). Unrolled, it gives
@@ -495,7 +495,7 @@
 
       $$
       \frac{|h_k|}{|h_1|} \;\longrightarrow\; R_{k1}, \qquad
-      \arg h_k - k \arg h_1 \;\longrightarrow\; \varphi_{k1} \pmod{2\pi} \tag{6}
+      \arg h_k - k \arg h_1 \;\longrightarrow\; \varphi_{k1} \pmod{2\pi} \qquad (6)
       $$
 
       <p>do not depend on when the state is read. When the trial frequency is the
@@ -633,7 +633,7 @@
       the data carry about the frequency is the Fisher information</p>
 
       $$
-      I_{\omega\omega} = \sum_n \frac{1}{\sigma_n^2} \Big( \sum_k k A_k\,(t_n - \bar t)\,\sin\big(k\omega (t_n - \bar t) + \varphi_k\big) \Big)^2, \tag{7}
+      I_{\omega\omega} = \sum_n \frac{1}{\sigma_n^2} \Big( \sum_k k A_k\,(t_n - \bar t)\,\sin\big(k\omega (t_n - \bar t) + \varphi_k\big) \Big)^2, \qquad (7)
       $$
 
       <p>and no unbiased estimate does better than
@@ -649,7 +649,7 @@
       to</p>
 
       $$
-      \sigma_f = \frac{\sqrt6\,\sigma}{\pi A_1 \sqrt N\, T}. \tag{8}
+      \sigma_f = \frac{\sqrt6\,\sigma}{\pi A_1 \sqrt N\, T}. \qquad (8)
       $$
 
       <p>The precision improves as \(1/T\), because a frequency error
@@ -757,7 +757,7 @@
       $$
       w = \frac{2}{\pi}\arcsin\frac{R_1+R_2}{a} \simeq \frac{2}{\pi}\,\frac{R_1+R_2}{a},
       \qquad a^3 = \frac{G(M_1+M_2)P^2}{4\pi^2}
-      \quad\Longrightarrow\quad w \propto \frac{R_1+R_2}{(M_1+M_2)^{1/3}}\,P^{-2/3}. \tag{9}
+      \quad\Longrightarrow\quad w \propto \frac{R_1+R_2}{(M_1+M_2)^{1/3}}\,P^{-2/3}. \qquad (9)
       $$
 
       <p>The law \(w \propto P^{-2/3}\) holds only for a given pair of stars; real

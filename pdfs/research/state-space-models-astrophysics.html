@@ -304,7 +304,7 @@
       \(x(t) \in \mathbb{R}^N\) selon le système linéaire</p>
 
       $$
-      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t), \tag{1}
+      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t), \qquad (1)
       $$
 
       <p>où \(A \in \mathbb{R}^{N \times N}\) gouverne la dynamique de l'état, et
@@ -328,13 +328,13 @@
 
       $$
       \bar{A} = \exp(\Delta A), \qquad
-      \bar{B} = (\Delta A)^{-1}\left(\exp(\Delta A) - I\right)\Delta B, \tag{2}
+      \bar{B} = (\Delta A)^{-1}\left(\exp(\Delta A) - I\right)\Delta B, \qquad (2)
       $$
 
       <p>ce qui donne la récurrence linéaire</p>
 
       $$
-      x_k = \bar{A}\,x_{k-1} + \bar{B}\,u_k, \qquad y_k = C\,x_k. \tag{3}
+      x_k = \bar{A}\,x_{k-1} + \bar{B}\,u_k, \qquad y_k = C\,x_k. \qquad (3)
       $$
 
       <p>La contribution de S4 (Gu, Goel &amp; Ré, 2022) est de rendre ce système
@@ -344,7 +344,7 @@
 
       $$
       \bar{K} = \left(C\bar{B},\; C\bar{A}\bar{B},\; \dots,\;
-      C\bar{A}^{L-1}\bar{B}\right), \qquad y = u * \bar{K}, \tag{4}
+      C\bar{A}^{L-1}\bar{B}\right), \qquad y = u * \bar{K}, \qquad (4)
       $$
 
       <p>calculable en \(O(L \log L)\) sur une séquence de longueur \(L\) : la
@@ -365,7 +365,7 @@
 
       $$
       \Delta_k = \operatorname{softplus}\!\left(s_\Delta(u_k)\right), \qquad
-      B_k = s_B(u_k), \qquad C_k = s_C(u_k). \tag{5}
+      B_k = s_B(u_k), \qquad C_k = s_C(u_k). \qquad (5)
       $$
 
       <p>La discrétisation (2) est alors recalculée à chaque pas :
@@ -413,7 +413,7 @@
 
       $$
       u_k = \left(\Delta t_k,\; \tilde{m}_k,\; \sigma_k\right),
-      \qquad k = 1, \dots, L, \tag{6}
+      \qquad k = 1, \dots, L, \qquad (6)
       $$
 
       <p>où \(\Delta t_k = t_k - t_{k-1}\) est l'écart temporel avec la mesure
@@ -432,7 +432,7 @@
 
       $$
       \mathcal{L}_{\mathrm{ce}}
-      = -\log p_\theta\!\left(y \mid z\right), \tag{7}
+      = -\log p_\theta\!\left(y \mid z\right), \qquad (7)
       $$
 
       <p>où \(y\) est l'étiquette de classe. Cet objectif fournit le point de
@@ -449,7 +449,7 @@
       = \max\!\left(0,\;
       \left\lVert z_a - z_p \right\rVert^2
       - \left\lVert z_a - z_n \right\rVert^2
-      + \alpha\right), \tag{8}
+      + \alpha\right), \qquad (8)
       $$
 
       <p>avec \(\alpha > 0\) la marge. Le point décisif est le choix des paires :
@@ -467,7 +467,7 @@
 
       $$
       \mathcal{L} = \mathcal{L}_{\mathrm{ce}}
-      + \lambda\, \mathcal{L}_{\mathrm{tri}}, \tag{9}
+      + \lambda\, \mathcal{L}_{\mathrm{tri}}, \qquad (9)
       $$
 
       <p>où \(\lambda > 0\) règle le poids relatif de la structure contrastive.</p>
@@ -510,7 +510,7 @@
       $$
       \mathcal{L}_{\mathrm{align}}
       = \mathbb{E}_{(x, x^{+}) \sim p_{\mathrm{pos}}}
-      \left\lVert f(x) - f(x^{+}) \right\rVert^2, \tag{10}
+      \left\lVert f(x) - f(x^{+}) \right\rVert^2, \qquad (10)
       $$
 
       <p>et l'uniformity le degré d'occupation de la sphère par l'ensemble des
@@ -519,7 +519,7 @@
       $$
       \mathcal{L}_{\mathrm{unif}}
       = \log \, \mathbb{E}_{x, x' \sim p_{\mathrm{data}}}
-      \exp\!\left(-2 \left\lVert f(x) - f(x') \right\rVert^2\right). \tag{11}
+      \exp\!\left(-2 \left\lVert f(x) - f(x') \right\rVert^2\right). \qquad (11)
       $$
 
       <p>Une bonne représentation minimise les deux : paires similaires proches
