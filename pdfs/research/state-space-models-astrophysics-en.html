@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>State Space Models for Astrophysics — Neyl Gasmi</title>
-  <meta name="description" content="Applying Mamba (SSM) architectures to OGLE-IV light curves for variable star classification.">
+  <meta name="description" content="A variable star is a phase oscillator observed through a fixed waveform. A state-space recurrence driven by the true time gaps reproduces the classical astrophotometry pipeline on OGLE-IV, without phase folding.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,6 +13,15 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
         onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+  <style>
+    .data-table { width: 100%; max-width: 64ch; border-collapse: collapse; margin: 1.5rem 0;
+                  font-family: 'Inter', sans-serif; font-size: .8rem; color: #44403a; }
+    .data-table th, .data-table td { padding: .45rem .6rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    .data-table th { color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+    .data-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .table-caption { font-family: 'Inter', sans-serif; font-size: .78rem; color: var(--muted); margin-top: -.9rem; margin-bottom: 1.5rem; max-width: 64ch; line-height: 1.55; }
+    .table-caption strong { color: #44403a; }
+  </style>
 </head>
 <body>
   <div class="layout">
@@ -24,540 +33,854 @@
         <a href="../../pages/research.html" class="active">Research</a>
         <a href="../../pages/cv.html">CV</a>
         <a href="../../pages/teaching.html">Teaching</a>
-        <a href="../../pages/references.html">Références</a>
+        <a href="../../pages/references.html">References</a>
       </nav>
 
       <div class="contact">
         <a href="mailto:neylgasmi@gmail.com">Email</a>
         <a href="https://www.linkedin.com/in/neylgasmi/" rel="noopener">LinkedIn</a>
-        <a href="https://github.com/neylgs" rel="noopener">GitHub</a>
+        <a href="https://github.com/neylgsm" rel="noopener">GitHub</a>
       </div>
     </aside>
 
     <main>
 
-      <p class="research-meta"><a href="../../pages/research.html">← Research</a><span class="lang-switch"><a href="state-space-models-astrophysics.html">Version française</a></span></p>
+      <p class="research-meta"><a href="../../pages/research.html">← Research</a></p>
 
       <div class="page-header">
         <h1>State Space Models for Astrophysics</h1>
-        <p class="subtitle">Supervised by <a href="https://www.pantheonsorbonne.fr/page-perso/alain.celisse%40" rel="noopener">Alain Celisse</a> · SAMM Lab, Paris 1 · 2026, ongoing</p>
+        <p class="subtitle">Supervised by <a href="https://www.pantheonsorbonne.fr/page-perso/alain.celisse%40" rel="noopener">Alain Celisse</a> · SAMM Lab, Paris 1 · 2026</p>
       </div>
 
-<h2>1 · Why variable stars?</h2>
+      <p>Much of what we know about distances in the Universe rests on stars
+      whose brightness varies. In 1912 Henrietta Leavitt found that the
+      pulsation period of a Cepheid is tied to its true luminosity: measuring
+      the period gives the luminosity, and comparing it with the observed
+      brightness gives the distance. In 1925, Cepheids found in the Andromeda
+      nebula showed in this way that the spiral nebulae are other galaxies, and
+      the same stars are still used today to measure the expansion rate of the
+      Universe. RR Lyrae stars play the same role in mapping the halo of our
+      Galaxy, and eclipsing binaries are how the masses of stars are measured;
+      they gave the distance to the Large Magellanic Cloud to one per cent. In
+      every case the starting point is the same: a light curve, and the period
+      read from it.</p>
 
-      <p>A variable star is a star whose apparent brightness varies
-      measurably over time. The underlying mechanisms are physically
-      distinct: sustained radial pulsations, mutual eclipses within a
-      binary system, geometric modulations, and each imprints a
-      distinctive signature on the photometry. These variations are among the few
-      observables that directly constrain the internal structure and evolutionary state
-      of a star. The elementary object of study is the <em>light curve</em>: a
-      time series of triplets (<em>t</em>, <em>m</em>, <em>σ</em>),
-      <abbr title="Julian date: number of days elapsed since a fixed origin (January 1, 4713 BCE); the standard time format in astronomy, independent of time zones and calendars.">Julian date</abbr>,
-      apparent magnitude, photometric uncertainty, at irregular sampling.</p>
+      <p>To turn a light curve into a luminosity, a distance or a mass,
+      astronomers have followed the same chain for a century. A periodogram
+      tests thousands of trial periods and keeps the one that best explains the
+      variations. The observations are then folded on that period, so that a
+      decade of scattered points stacks up into a single cycle. A short Fourier
+      series fitted to that cycle measures its amplitude and its shape. Finally
+      these numbers, with the period, go to a classifier that names the type of
+      star. The chain works, but it was
+      built for catalogues processed once, step after step, each step at the
+      mercy of the one before: a wrong period ruins everything that follows. The
+      Vera&nbsp;C. Rubin Observatory changes the scale of the problem. It will
+      follow millions of variable stars for ten years and report every change of
+      brightness within minutes, so the description of each star must be
+      updated observation by observation rather than recomputed from scratch.
+      Recurrent models, and state-space models in particular, keep a state of
+      fixed size and update it at each new observation, which makes them
+      natural candidates for that task.</p>
+
+      <p>This page shows how the two connect. Assume only that the star is an
+      oscillator, and the classical pipeline becomes a single state-space
+      recurrence, from the family of models behind S4 and Mamba, here with fixed
+      weights chosen by the physics. Run on the OGLE-IV photometry, it
+      reproduces the catalogue without ever folding a light curve, finds the
+      periods, predicts how precisely they can be known, and makes explicit what
+      a light curve teaches about the star that produced it. The search for the
+      period still has to scan many trial frequencies, a cost that grows with
+      the length of the survey; once a star's frequency is known, its shape and
+      its precision follow at constant cost per observation. And even with the
+      dates thrown away, the magnitudes of an eclipsing binary still carry
+      almost half of what can be predicted about its period, through Kepler's
+      third law (§11).</p>
+
+<h2>1 · What a light curve is</h2>
+
+      <p>A variable star is a star whose apparent brightness changes measurably
+      with time. The causes are physically distinct: radial pulsations sustained
+      by the star itself, mutual eclipses in a binary system, geometric
+      modulations. Each leaves its own signature in the photometry, and these
+      variations are among the few observables that constrain directly the
+      structure and the evolutionary state of a star. The basic object is the
+      <em>light curve</em>: a series of triplets (<em>t</em>, <em>m</em>,
+      <em>σ</em>),
+      <abbr title="Julian Date: days elapsed since a fixed origin (1 January 4713 BC); the standard time format in astronomy, free of time zones and calendars.">Julian date</abbr>,
+      apparent magnitude, photometric uncertainty, sampled irregularly.</p>
 
       <p><strong>The data.</strong> OGLE-IV (Optical Gravitational Lensing
-      Experiment, fourth phase; Udalski et al., 2015) is a ground-based photometric
-      survey conducted since 2010 with the 1.3&nbsp;m telescope at Las Campanas
-      (Chile), which notably monitors the Magellanic Clouds in the <em>I</em> and <em>V</em> bands.
-      Its derived catalog, the OGLE Collection of Variable Stars (OCVS), provides for each star
-      an expert classification, a reference period, and the complete photometry.
-      The present work focuses on a subset of about 150,000 stars
-      spread across six classes: classical Cepheids (<code>cep</code>), anomalous
-      Cepheids (<code>acep</code>), type&nbsp;II Cepheids (<code>t2cep</code>),
-      RR Lyrae (<code>rrlyr</code>), Delta Scuti (<code>dsct</code>), and eclipsing
-      binaries (<code>ecl</code>).</p>
+      Experiment, fourth phase; Udalski et al., 2015) is a ground-based survey
+      run since 2010 with the 1.3&nbsp;m telescope at Las Campanas, Chile, which
+      monitors the Magellanic Clouds in the <em>I</em> and <em>V</em> bands. Its
+      catalogue, the OGLE Collection of Variable Stars (OCVS), gives for every
+      star an expert classification, a reference period and the full photometry.
+      This work uses about 150&nbsp;000 stars of the two Clouds, in six classes:
+      classical Cepheids (<code>cep</code>), anomalous Cepheids
+      (<code>acep</code>), type&nbsp;II Cepheids (<code>t2cep</code>), RR Lyrae
+      stars (<code>rrlyr</code>), Delta Scuti stars (<code>dsct</code>) and
+      eclipsing binaries (<code>ecl</code>).</p>
 
       <figure class="fig">
-        <img src="../../docs/fig_raw_lightcurves.png" alt="Three raw light curves (RR Lyrae, Cepheid, eclipsing binary), I-band magnitude versus time, over the full survey duration.">
-        <figcaption><strong>Figure 1 — Raw light curves.</strong> Magnitude in the
-        I band as a function of time for three representative classes, over
-        ~14&nbsp;years of monitoring. Periods and morphologies differ from one class to
-        another, but the sampling function is shared: dense segments during
-        observing seasons, separated by long gaps (§5). Phase folding
-        (§3) reveals the signature specific to each class (§2).</figcaption>
+        <img src="../../docs/fig_raw_lightcurves.png" alt="Three raw light curves (RR Lyrae, Cepheid, eclipsing binary), I magnitude against time over the whole survey.">
+        <figcaption><strong>Figure 1 — Raw light curves.</strong> <em>I</em>-band
+        magnitude against time for three representative classes, over about
+        14&nbsp;years. Periods and shapes differ from class to class, but the
+        sampling is common to all: dense segments during each observing season,
+        separated by long gaps (§7). On the observer's clock the three stars look
+        alike; folding (§3) reveals what each one is.</figcaption>
       </figure>
 
 <h2>2 · The six classes</h2>
 
-      <p>Once folded on its period (§3), each class displays a
-      characteristic morphology, a direct trace of the physical mechanism driving
-      the variability. The six OCVS classes fall into two families:
-      five classes of pulsators, and eclipsing binaries, where the variation is
-      purely geometric.</p>
+      <p>Folded on its period (§3), each class shows a characteristic shape,
+      the direct trace of the physical mechanism behind the variability. The six
+      OCVS classes fall into two families: five classes of pulsators, and the
+      eclipsing binaries, whose variation is purely geometric.</p>
 
       <div class="class-grid">
         <div class="class-card">
           <span class="class-code">cep</span>
           <h4>Classical Cepheids</h4>
-          <p>Massive, young stars undergoing radial pulsation, sustained by the
-          <abbr title="A partial ionization layer (He⁺/He²⁺) becomes more opaque when compressed: it stores heat during compression and releases it during expansion, sustaining the oscillation instead of damping it.">κ mechanism</abbr>.
-          Periods from ~1 to more than 100&nbsp;days; typical fast-rise,
-          slow-decline asymmetry.</p>
+          <p>Young, massive stars in radial pulsation, driven by the
+          <abbr title="A layer of partially ionised helium (He⁺/He²⁺) becomes more opaque when compressed: it stores heat on compression and releases it on expansion, sustaining the oscillation instead of damping it.">κ-mechanism</abbr>.
+          Periods from about 1 to more than 100&nbsp;days; fast rise, slow
+          decline.</p>
         </div>
         <div class="class-card">
           <span class="class-code">acep</span>
           <h4>Anomalous Cepheids</h4>
-          <p>Same pulsation mechanism, but in lower-mass stars
-          whose position in the instability strip is explained by a binary
-          origin (merger or mass transfer). Periods from ~0.4 to 2.5&nbsp;days.</p>
+          <p>The same pulsation mechanism in lower-mass stars, whose position in
+          the instability strip points to a binary origin (merger or mass
+          transfer). Periods from about 0.4 to 2.5&nbsp;days.</p>
         </div>
         <div class="class-card">
           <span class="class-code">t2cep</span>
           <h4>Type II Cepheids</h4>
-          <p>Evolved radial pulsators of low mass and old population.
-          Three subclasses by increasing period: BL&nbsp;Her (1–4&nbsp;d),
-          W&nbsp;Vir (4–20&nbsp;d), RV&nbsp;Tau (&gt;20&nbsp;d, alternating minima).</p>
+          <p>Evolved, low-mass radial pulsators of the old population. Three
+          subclasses by increasing period: BL&nbsp;Her (1–4&nbsp;d),
+          W&nbsp;Vir (4–20&nbsp;d), RV&nbsp;Tau (&gt;20&nbsp;d, alternating
+          minima).</p>
         </div>
         <div class="class-card">
           <span class="class-code">rrlyr</span>
           <h4>RR Lyrae</h4>
-          <p>Old, metal-poor radial pulsators, on the
-          horizontal branch. Periods from ~0.2 to 1&nbsp;day; RRab (fundamental
-          mode, asymmetric curve) and RRc (first overtone, near-sinusoidal
-          curve) subtypes.</p>
+          <p>Old, metal-poor radial pulsators on the horizontal branch. Periods
+          from about 0.2 to 1&nbsp;day; subtypes RRab (fundamental mode,
+          asymmetric curve) and RRc (first overtone, nearly sinusoidal).</p>
         </div>
         <div class="class-card">
           <span class="class-code">dsct</span>
           <h4>Delta Scuti</h4>
-          <p>A/F-type stars near the main sequence, periods
-          below ~0.3&nbsp;day. Pulsation is frequently multimode, combining
-          radial and non-radial modes (cf. figure&nbsp;3).</p>
+          <p>A/F stars close to the main sequence, periods below about
+          0.3&nbsp;day. Often multimode, mixing radial and non-radial modes
+          (Figure&nbsp;3).</p>
         </div>
         <div class="class-card">
           <span class="class-code">ecl</span>
           <h4>Eclipsing binaries</h4>
-          <p>Variability of geometric origin: mutual eclipses of two
-          orbiting stars. Morphology governed by the system's configuration
-          (detached, semi-detached, contact) and orbital inclination.</p>
+          <p>Geometric variability: two stars in orbit hide one another. The
+          shape is set by the configuration (detached, semi-detached, contact)
+          and by the orbital inclination.</p>
         </div>
       </div>
 
       <figure class="fig">
-        <img src="../../docs/fig_phasefold_classes.png" alt="Grid of 12 phase-folded light curves covering the 6 classes and their main subtypes.">
-        <figcaption><strong>Figure 2 — Phase-folded morphologies by class.</strong>
-        Magnitude in the I band (inverted axis: up = brighter) as a function
-        of phase <em>φ</em>; each cycle is plotted twice for visual
-        continuity. Shown are the six classes and their dominant subtypes:
-        RR Lyrae (RRab/RRc), classical and anomalous Cepheids, type&nbsp;II
-        Cepheid (BL&nbsp;Her/W&nbsp;Vir/RV&nbsp;Tau), Delta Scuti, eclipsing
-        binary (contact/detached), and the related ellipsoidal and
-        "heartbeat" variables. The RV&nbsp;Tau panel illustrates a limit
-        of simple folding, deep and alternating secondary minima, discussed
-        in §5.</figcaption>
+        <img src="../../docs/fig_phasefold_classes.png" alt="Grid of twelve phase-folded light curves covering the six classes and their main subtypes.">
+        <figcaption><strong>Figure 2 — Folded shapes by class.</strong>
+        <em>I</em>-band magnitude (inverted axis: up is brighter) against phase
+        <em>φ</em>; each cycle is drawn twice for continuity. The six classes and
+        their main subtypes: RR Lyrae (RRab/RRc), classical and anomalous
+        Cepheids, type&nbsp;II Cepheids (BL&nbsp;Her/W&nbsp;Vir/RV&nbsp;Tau),
+        Delta Scuti, eclipsing binaries (contact/detached), and the related
+        ellipsoidal and heartbeat variables.</figcaption>
       </figure>
-
-      <div class="fig-grid">
-        <figure class="fig">
-          <img src="../../docs/fig_phasefold_multimode.png" alt="Curves folded separately on each of the two periods of double-mode pulsating stars (RR Lyrae RRd and Cepheid F/1O).">
-          <figcaption><strong>Figure 3 — Multimode pulsation.</strong> Some
-          stars pulsate simultaneously in two modes with close but
-          incommensurable periods: a double-mode RR Lyrae (RRd) and an F/1O
-          Cepheid, each folded separately on its fundamental mode and then on its first
-          overtone. No single-period folding faithfully represents these objects;
-          the phenomenon is common among Delta Scuti stars,
-          often with more than two modes.</figcaption>
-        </figure>
-      </div>
-
-      <h2>3 · Phase folding</h2>
-
-      <p>For a signal of known period <em>P</em>, each observation date reduces to a phase
-      <em>φ</em> = ((<em>t</em> − <em>t</em>₀) / <em>P</em>) mod 1 ∈ [0, 1),
-      where <em>t</em>₀ is a reference epoch. This reparametrization superimposes
-      all cycles onto a single interval: this is
-      <abbr title="Reprojecting each cycle onto the interval [0,1) once the period is known, in order to superimpose all repetitions of a periodic signal and reveal its average shape.">phase folding</abbr>.
-      Several hundred noisy measurements, scattered over a decade,
-      condense into an estimate of the average shape of the cycle, the operation
-      that produces the morphologies of figure&nbsp;2.</p>
-
-      <p>The quality of the folding depends entirely on that of the period. An
-      incorrect period does not produce a noisy version of the true shape: it
-      superimposes unrelated portions of the cycle, destroying the structure
-      rather than revealing it. Figure&nbsp;4 illustrates the typical error
-      regimes: sub-multiple, correct period, multiple.</p>
 
       <figure class="fig">
-        <img src="../../docs/fig_period_influence.png" alt="Top, five classical Cepheids of increasing period correctly folded. Bottom, the same star folded at P/2, at its true period P, and at 2P.">
-        <figcaption><strong>Figure 4 — Sensitivity of folding to the period.</strong>
-        Bottom row: the same classical Cepheid (OGLE-LMC-CEP-0139) folded at
-        <em>P</em>/2,
-        at its reference period <em>P</em>, then at 2<em>P</em>. Top row: five
-        classical Cepheids of increasing period, correctly folded; the secondary
-        bump shifts along the cycle with the period, the Hertzsprung
-        progression, indicating that the folded morphology itself encodes
-        physical information, exploited in §4.</figcaption>
+        <img src="../../docs/fig_phasefold_multimode.png" alt="Light curves of double-mode pulsators (RRd and F/1O Cepheid), folded separately on each of their two periods.">
+        <figcaption><strong>Figure 3 — Multimode pulsation.</strong> Some stars
+        pulsate in two modes at once, with close but incommensurable periods: a
+        double-mode RR Lyrae (RRd) and an F/1O Cepheid, each folded separately on
+        its fundamental mode and on its first overtone. These stars have not one
+        clock but two (§5).</figcaption>
       </figure>
 
-      <p>The operation nevertheless has a structural limitation: folding estimates a
-      mean over cycles. Any cycle-to-cycle variability: amplitude
-      modulation, alternating minima, multimode beating, is eliminated by
-      construction. This loss of information motivates the approach developed
-      from §5 onward.</p>
+<h2>3 · Phase folding</h2>
 
-<h2>4 · Feature-based classification: classical parameter spaces</h2>
+      <p>For a signal of known period <em>P</em>, every date reduces to a phase
+      \(\varphi = \big((t - t_0)/P\big) \bmod 1 \in [0, 1)\), where \(t_0\) is a
+      reference epoch. This reparametrisation stacks all the cycles on a single
+      interval: it is
+      <abbr title="Mapping every cycle onto [0,1) once the period is known, so that all repetitions of a periodic signal overlap and reveal its mean shape.">phase folding</abbr>.
+      Hundreds of noisy measurements spread over a decade condense into an
+      estimate of the mean shape of the cycle, the operation that produces the
+      shapes of Figure&nbsp;2.</p>
 
-      <p>Beyond morphological inspection, traditional classification
-      relies on a small number of scalar descriptors extracted from the
-      folded curve: period, amplitude, Fourier coefficients, in which classes
-      occupy distinct and physically interpretable regions.
-      Three projection planes summarize the bulk of this discriminative power.</p>
+      <p>Everything rests on the period. A wrong period does not give a noisy
+      version of the true shape: it stacks pieces of cycles that do not
+      correspond, and destroys the structure instead of revealing it
+      (Figure&nbsp;4).</p>
+
+      <figure class="fig">
+        <img src="../../docs/fig_period_influence.png" alt="Top: five classical Cepheids of increasing period, correctly folded. Bottom: one star folded at P/2, at its true period P, and at 2P.">
+        <figcaption><strong>Figure 4 — How folding depends on the period.</strong>
+        Bottom row: one classical Cepheid (OGLE-LMC-CEP-0139) folded at
+        <em>P</em>/2, at its reference period <em>P</em>, and at 2<em>P</em>. Top
+        row: five classical Cepheids of increasing period, correctly folded; the
+        secondary bump moves along the cycle as the period grows. This is the
+        Hertzsprung progression: the shape of the fold itself carries physical
+        information (§4, §6).</figcaption>
+      </figure>
+
+<h2>4 · The classical parameter planes</h2>
+
+      <p>Beyond inspecting shapes, the traditional classification rests on a few
+      numbers extracted from the folded curve (period, amplitude, Fourier
+      coefficients), in which the classes occupy distinct and physically
+      meaningful regions. Three planes summarise most of this discriminating
+      power.</p>
 
       <div class="fig-grid">
         <figure class="fig">
-          <img src="../../docs/fig_bailey.png" alt="Bailey diagram: amplitude versus log period, RRab and RRc.">
-          <figcaption><strong>Figure 5 —
-          <abbr title="Period-amplitude diagram; used since Bailey (1902) to separate RR Lyrae subtypes, later extended to other pulsators.">Bailey</abbr>
-          diagram (period–amplitude).</strong> Amplitude as a function of
-          log<sub>10</sub><em>P</em> (Bailey, 1902): the RRab and RRc
-          subtypes form two (nearly) disjoint clusters, reflecting their respective
-          pulsation modes. The same plane more generally separates most
-          pulsator classes.</figcaption>
+          <img src="../../docs/fig_bailey.png" alt="Bailey diagram: amplitude against log period, RRab and RRc.">
+          <figcaption><strong>Figure 5 — Bailey diagram.</strong> Amplitude
+          against log<sub>10</sub><em>P</em> (Bailey, 1902): RRab and RRc form two
+          almost disjoint clusters, reflecting their pulsation modes.</figcaption>
         </figure>
         <figure class="fig">
-          <img src="../../docs/fig_pl_diagram.png" alt="Period-luminosity (Wesenheit) diagram for all pulsator classes.">
+          <img src="../../docs/fig_pl_diagram.png" alt="Period–luminosity (Wesenheit) diagram for all pulsator classes.">
           <figcaption><strong>Figure 6 — Period–luminosity relation.</strong>
-          <abbr title="Linear combination of magnitudes in two bands, constructed to be insensitive to interstellar extinction.">Wesenheit</abbr>
-          index as a function of log<sub>10</sub><em>P</em>. At fixed class, the period
-          strongly constrains luminosity (Leavitt, 1908; Leavitt &amp;
-          Pickering, 1912), each family of pulsators follows its own sequence,
-          the foundation of the extragalactic distance scale.</figcaption>
+          <abbr title="A linear combination of magnitudes in two bands, built to cancel interstellar extinction.">Wesenheit</abbr>
+          index against log<sub>10</sub><em>P</em>. For a given class the period
+          fixes the luminosity (Leavitt &amp; Pickering, 1912): each family
+          follows its own sequence, the foundation of the extragalactic distance
+          scale.</figcaption>
         </figure>
         <figure class="fig fig--wide">
-          <img src="../../docs/fig_fourier_params.png" alt="Fourier phase parameters phi21 and phi31 versus log period, by class.">
-          <figcaption><strong>Figure 7 — Fourier phase parameters.</strong>
-          The folded curve is fit with a
-          <abbr title="m(φ) ≈ A₀ + Σᵢ Aᵢ sin(2πiφ + φᵢ); the invariant combinations Rᵢ₁ = Aᵢ/A₁ and φᵢ₁ = φᵢ − i·φ₁ summarize the shape independently of the phase origin.">truncated Fourier series</abbr>,
-          whose invariant combinations φ<sub>21</sub> and φ<sub>31</sub>
-          (Simon &amp; Lee, 1981) quantify the fine morphology, including the
-          Hertzsprung progression of figure&nbsp;4, and refine the
-          separation beyond the period-amplitude plane alone.</figcaption>
+          <img src="../../docs/fig_fourier_params.png" alt="Fourier phase parameters phi21 and phi31 against log period, by class.">
+          <figcaption><strong>Figure 7 — Fourier phase parameters.</strong> The
+          folded curve is fitted with a
+          <abbr title="m(φ) ≈ A₀ + Σₖ Aₖ cos(2πkφ + φₖ); the ratios Rₖ₁ = Aₖ/A₁ and the differences φₖ₁ = φₖ − kφ₁ describe the shape independently of the origin of phase.">truncated Fourier series</abbr>,
+          whose invariant combinations φ<sub>21</sub> and φ<sub>31</sub> (Simon
+          &amp; Lee, 1981) measure the fine shape of the cycle, including the
+          Hertzsprung progression of Figure&nbsp;4.</figcaption>
         </figure>
       </div>
 
       <div class="callout">
-        <p>These descriptors: period, amplitude, truncated Fourier
-        coefficients, are hand-crafted features. Discriminative and
-        interpretable, they nonetheless rest on strong structural
-        assumptions: a single period, a strictly repeated shape from one cycle to
-        the next, a number of harmonics fixed a priori. The following sections
-        examine what these assumptions exclude, and how to move beyond them.</p>
+        <p>The combination \(\varphi_{k1} = \varphi_k - k\,\varphi_1\) was not
+        chosen for convenience. Moving the origin of phase by \(\delta\) shifts
+        \(\varphi_k\) by \(k\delta\) and \(\varphi_1\) by \(\delta\), and leaves
+        \(\varphi_{k1}\) unchanged. Astronomers built, by hand, quantities that
+        do not depend on when the star is said to start its cycle. This
+        observation is the key to everything that follows.</p>
       </div>
 
-<h2>5 · Limitations of the folding approach</h2>
+<h2>5 · A star is an oscillator</h2>
 
-      <p>Two distinct limitations motivate abandoning the
-      folding-features pipeline in favor of a representation learned directly on the
-      raw sequence.</p>
+      <p>The model behind every step above fits in one line. A periodic
+      variable star is a point moving round a circle (round a torus, if several
+      modes are excited) at a rate that drifts slowly, observed through a fixed
+      function, at dates the Earth chooses:</p>
 
-      <p><strong>Loss of cycle-to-cycle information.</strong> The
-      RV&nbsp;Tau panel of figure&nbsp;2 provides the canonical example: deep
-      and secondary minima alternate from one cycle to the next. Once the curve is
-      folded on its fundamental period, and even more so once summarized into period,
-      amplitude, and tabulated Fourier coefficients, this alternation
-      disappears entirely. The estimated mean is correct, but any systematic
-      deviation from that mean (alternation, amplitude modulation, multimode beating
-      of figure&nbsp;3) is eliminated by construction, consistent with
-      the strictly repeated shape assumption identified in §4.</p>
+      $$
+      m_i = F\big(\varphi(t_i)\big) + \varepsilon_i, \qquad
+      \dot\varphi(t) = \nu_0 + \dot\nu\,(t - t_0) + \xi(t), \qquad
+      \varepsilon_i \sim \mathcal{N}(0, \sigma_i^2). \tag{1}
+      $$
 
-      <p><strong>Sampling structure.</strong> The
-      sampling function of a ground-based survey is strongly bimodal
-      (figure&nbsp;8): since the target is only observable part of the year, an
-      intra-season cadence of a few days alternates with inter-season gaps
-      of several months. Any method operating on the raw
-      sequence must represent this temporal information explicitly, treating
-      it as a plain sequence of values indexed by rank amounts to
-      conflating a 2-day gap with a 120-day gap.</p>
+      <p>Four ingredients, each with a meaning: the <em>rate</em>
+      \(\nu_0 = 1/P\); the <em>waveform</em> \(F\), the light curve as it
+      would look if the star were folded perfectly; the <em>drift</em>
+      \(\dot\nu\), a slow change of the rate; and the <em>wander</em>
+      \(\xi(t)\), every other departure of the phase from a straight line.</p>
+
+
+      <p><strong>Why there must be a phase.</strong> A classical pulsator is a
+      self-excited oscillator. The κ-mechanism pumps energy into the envelope at
+      each cycle, nonlinear saturation caps the amplitude, and the envelope
+      settles on a closed orbit in its huge space of hydrodynamic states: a
+      <em>limit cycle</em>. The mathematics of limit cycles then gives the phase
+      for free. Near a stable limit cycle every state can be assigned an
+      <em>asymptotic phase</em>, the phase of the point on the cycle that it will
+      eventually shadow (Winfree's isochrons), and the whole dynamics reduces to
+      a single equation for that phase (Nakao, 2016). Anything we can measure is
+      a smooth function of the state, hence, on the cycle, a function of the
+      phase alone: that is \(F\). For a binary, no theorem is needed: a
+      Keplerian orbit is exactly periodic, and what we see depends only on where
+      on the orbit the stars are.</p>
+
+      <p><strong>Two clocks.</strong> A multimode star (Figure&nbsp;3) lives on a
+      torus, one angle per mode, and the ratio of the frequencies is set by the
+      star's structure. Occasionally the two clocks are physically different
+      objects. OGLE-LMC-CEP-0227 is a Cepheid pulsating every 3.80&nbsp;days
+      inside an eclipsing binary with a 309.7-day orbit; the combination gave
+      the first dynamical mass of a Cepheid, to one per cent (Pietrzyński et
+      al., 2010). We will meet it again in §9.</p>
+
+<h2>6 · What a period teaches</h2>
+
+      <p>A model earns the name canonical when its parameters mean something.
+      Each quantity of equation&nbsp;(1) measures a physical property of the
+      star, and a few lines of physics give its order of magnitude.</p>
+
+      <p><strong>The rate is a density.</strong> Why should a pulsating star have
+      a period at all, and why this one? A pulsation is a sound wave crossing the
+      star and coming back. In a star in hydrostatic equilibrium the sound speed
+      is of the order of the escape speed, \(c_s \sim \sqrt{GM/R}\), so the
+      crossing time is</p>
+
+      $$
+      P \sim \frac{R}{c_s} \sim \sqrt{\frac{R^3}{GM}} \;\propto\; \bar\rho^{-1/2}. \tag{2}
+      $$
+
+      <p>The period measures the mean density. With the pulsation constant
+      \(P\sqrt{\bar\rho/\bar\rho_\odot} = Q \approx 0.035\)&nbsp;d, an RR Lyrae
+      star of 0.6&nbsp;d and 0.65&nbsp;\(M_\odot\) comes out at
+      5.8&nbsp;\(R_\odot\), a ten-day Cepheid of 6&nbsp;\(M_\odot\) at
+      79&nbsp;\(R_\odot\), a Delta Scuti star of 0.1&nbsp;d and
+      1.8&nbsp;\(M_\odot\) at 2.5&nbsp;\(R_\odot\): the right sizes, from one
+      line. For a binary, Kepler's third law \(a^3 \propto (M_1+M_2)P^2\) turns
+      the period into an orbital separation.</p>
+
+      <p><strong>The waveform is the physics of the cycle.</strong> Up to
+      rotation, \(F\) is described by the ratios \(R_{k1}\) and the phases
+      \(\varphi_{k1}\). They identify the pulsation mode, and they record
+      resonances: the Hertzsprung progression of classical Cepheids is the
+      signature of the 2:1 resonance between the fundamental mode and the second
+      overtone, which falls near ten days (Simon &amp; Schmidt, 1976; Buchler
+      &amp; Goupil, 1984). For RRab stars the metallicity follows from the
+      period and \(\varphi_{31}\) (Jurcsik &amp; Kovács, 1996; the relation is
+      calibrated in the <em>V</em> band).</p>
+
+      <p><strong>The drift is evolution, observed.</strong> A Cepheid crossing
+      the instability strip changes its radius, hence its period, on time scales
+      \(P/\dot P \sim 10^4\)–\(10^7\) years (Poleski, 2008). A constant
+      \(\dot P\) bends the phase quadratically, by
+      \(\Delta\varphi = \tfrac12\,(\dot P/P^2)\,T^2\). For a ten-day Cepheid
+      with \(P/\dot P = 10^5\)&nbsp;yr this is about 0.11 of a cycle over the
+      25&nbsp;years covered by the successive phases of OGLE, and still 0.035 of
+      a cycle over the 14&nbsp;years of OGLE-IV alone, while one season of a
+      hundred points
+      fixes the phase to about a thousandth of a cycle. Stellar evolution, which
+      takes millions of years, is visible as a bend in a quarter-century of
+      data.</p>
+
+      <p><strong>The wander reveals companions.</strong> A pulsator orbiting a
+      companion sends its light early on one side of the orbit and late on the
+      other: one astronomical unit of motion is 499&nbsp;seconds, about 0.01 of
+      a cycle for an RR Lyrae star. Murphy et al. (2014) turned this into a
+      method; applied to 2&nbsp;224 A and F stars observed by <em>Kepler</em>, it
+      revealed 341 non-eclipsing binaries from photometry alone (Murphy et al.,
+      2018). The
+      star becomes a clock carried round an orbit, exactly as a radio pulsar
+      is.</p>
+
+      <table class="data-table">
+        <thead><tr><th>quantity</th><th>what it measures</th><th>order of magnitude</th></tr></thead>
+        <tbody>
+          <tr><td>rate \(\nu_0\), pulsator</td><td>mean density</td><td>RRab 5.8 \(R_\odot\) · Cepheid 79 \(R_\odot\) · δ Sct 2.5 \(R_\odot\)</td></tr>
+          <tr><td>rate \(\nu_0\), binary</td><td>orbital separation</td><td>7 to 70 \(R_\odot\) for 1 to 30 days</td></tr>
+          <tr><td>waveform \(F\)</td><td>mode, resonance, metallicity, eclipse geometry</td><td>\(\varphi_{21}\) jump near 10 days (2:1 resonance)</td></tr>
+          <tr><td>drift \(\dot\nu\)</td><td>evolution through the instability strip</td><td>0.11 cycle in 25 years for a 10-day Cepheid</td></tr>
+          <tr><td>wander \(\xi\)</td><td>companions, modulation</td><td>499 s per AU, ≈ 0.01 cycle for an RR Lyrae</td></tr>
+          <tr><td>two clocks</td><td>dynamical mass</td><td>Cepheid mass to 1% (CEP-0227)</td></tr>
+        </tbody>
+      </table>
+      <p class="table-caption"><strong>Table 1 — What each quantity of the model teaches.</strong>
+      Sizes, not measurements: they assume the masses quoted in the text.</p>
+
+<h2>7 · The Earth decides when we look</h2>
+
+      <p>The sampling dates are not part of the star. A field of the Magellanic
+      Clouds is observed when it is high in the sky, which gives nightly visits
+      during a season and long gaps when the Clouds are too close to the Sun
+      (Figure&nbsp;8). And because the field is high at about the same sidereal
+      time every night, the sampling window has a strong peak at one sidereal
+      day\(^{-1}\), and a weaker one at one year\(^{-1}\). In the periodogram,
+      every true frequency therefore comes with aliases shifted by about one
+      sidereal day\(^{-1}\), whose height depends on the number of points and on
+      how they are spread. This is the rotation of the Earth, written into every
+      light curve.</p>
 
       <figure class="fig">
-        <img src="../../docs/fig_gaps_histogram.jpg" alt="Histograms of time gaps between consecutive measurements for two stars, with a threshold marked at 50 days separating intra-season cadence from inter-season gaps.">
-        <figcaption><strong>Figure 8 — Distribution of time gaps between
-        consecutive measurements.</strong> Histograms on a logarithmic scale for
-        OGLE-SMC-T2CEP-53 (the type&nbsp;II Cepheid of figure&nbsp;2) and
-        OGLE-LMC-CEP-0002. Two regimes clearly separated by a
-        50&nbsp;day threshold: a cadence of 1 to 3&nbsp;days during the observing
-        season, then gaps of 90 to 160&nbsp;days when the Magellanic Clouds are
-        not observable from Las Campanas.</figcaption>
+        <img src="../../docs/fig_gaps_histogram.jpg" alt="Histograms of the time gaps between consecutive measurements for two stars, with a 50-day threshold separating the in-season cadence from the seasonal gaps.">
+        <figcaption><strong>Figure 8 — Gaps between consecutive observations.</strong>
+        Logarithmic histograms for OGLE-SMC-T2CEP-53 and OGLE-LMC-CEP-0002. Two
+        regimes, separated near 50&nbsp;days: a cadence of 1 to 3&nbsp;days in
+        season, then gaps of 90 to 160&nbsp;days when the Clouds cannot be
+        observed from Las Campanas. A model that indexes observations by their
+        rank confuses a 2-day step with a 120-day one; a model that reads the
+        true gaps does not.</figcaption>
       </figure>
 
-      <div class="callout">
-        <p>These two limitations point to the same alternative:
-        directly encode the raw sequence (<em>t</em>, <em>m</em>, <em>σ</em>) and
-        let the model handle irregular sampling itself. This is
-        precisely what the HiPPO → S4 → Mamba lineage enables: a recurrent
-        memory derived from a continuous-time ODE, whose dynamics depend
-        explicitly on the physical time elapsed between two measurements, not on the
-        sequence rank alone. The following sections develop this
-        approach.</p>
-      </div>
+<h2>8 · State-space models</h2>
 
-
-      <h2>6 · State space models: the HiPPO → S4 → Mamba lineage</h2>
-
-      <p>The underlying problem is that of any recurrent architecture: compressing
-      a past of arbitrary length into a fixed-size state. Structured state space
-      models give a continuous-time formulation of this. A
-      <abbr title="State Space Model: a linear dynamical system projecting an input signal onto a fixed-dimension latent state, from which an output is read by linear projection.">SSM</abbr>
-      passes an input signal \(u(t) \in \mathbb{R}\) through a latent state
-      \(x(t) \in \mathbb{R}^N\) according to the linear system</p>
+      <p>Every recurrent model faces the same problem: compressing a past of
+      arbitrary length into a state of fixed size. Structured state-space models
+      give it a continuous-time form. A
+      <abbr title="State Space Model: a linear dynamical system that projects an input signal onto a latent state of fixed dimension, read out by a linear projection.">SSM</abbr>
+      maps an input \(u(t)\) to a state \(x(t) \in \mathbb{R}^N\) by</p>
 
       $$
-      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t), \tag{1}
+      x'(t) = A\,x(t) + B\,u(t), \qquad y(t) = C\,x(t). \tag{3}
       $$
 
-      <p>where \(A \in \mathbb{R}^{N \times N}\) governs the state dynamics, and
-      \(B \in \mathbb{R}^{N \times 1}\), \(C \in \mathbb{R}^{1 \times N}\) are the
-      input and output projections; in practice, such a system is applied
-      independently to each channel of a representation of dimension \(D\).</p>
-
-      <p><strong>HiPPO.</strong> The choice of \(A\) is not arbitrary. The
-      <abbr title="High-order Polynomial Projection Operators (Gu et al., 2020): a framework that derives the optimal dynamics of a recurrent memory as an online projection of the signal's history onto a basis of orthogonal polynomials.">HiPPO</abbr>
-      framework (Gu et al., 2020) seeks matrices \(A\) such that the state \(x(t)\)
-      maintains, at every instant, the coefficients of the optimal projection of
-      the history \(u_{\le t}\) onto a basis of orthogonal polynomials (Legendre
-      for HiPPO-LegS). The system's memory is thus <em>derived</em> rather
-      than learned, and defined natively in continuous time: the starting point
-      from which everything else follows.</p>
-
-      <p><strong>S4: discretization and duality.</strong> To apply (1) to a
-      sampled sequence, the continuous system is discretized with a step
-      \(\Delta > 0\) using
-      <abbr title="Zero-Order Hold: an exact discretization scheme for a linear ODE under piecewise-constant input.">zero-order hold</abbr>:</p>
+      <p><strong>HiPPO</strong> (Gu et al., 2020) derives \(A\) so that the
+      state holds, at every instant, the best projection of the past on a basis
+      of orthogonal polynomials: the memory is derived rather than learned.
+      <strong>S4</strong> (Gu, Goel &amp; Ré, 2022) makes the system trainable
+      at scale. To apply (3) to samples, it is discretised with a step
+      \(\Delta\),</p>
 
       $$
-      \bar{A} = \exp(\Delta A), \qquad
-      \bar{B} = (\Delta A)^{-1}\left(\exp(\Delta A) - I\right)\Delta B, \tag{2}
+      \bar A = \exp(\Delta A), \qquad x_k = \bar A\,x_{k-1} + \bar B\,u_k, \qquad y_k = C\,x_k, \tag{4}
       $$
 
-      <p>which gives the linear recurrence</p>
+      <p>a recurrence that costs a constant amount per new sample.
+      <strong>Mamba</strong> (Gu &amp; Dao, 2023) lets \(\Delta\), \(B\) and
+      \(C\) depend on the input, and Mamba-2 (Dao &amp; Gu, 2024) relates such
+      selective recurrences to attention.</p>
+
+      <p>State-space models are not new to astronomy. CARMA models (Kelly et
+      al., 2014) and celerite (Foreman-Mackey et al., 2017) describe the
+      stochastic variability of a source as a linear state-space process and
+      evaluate its likelihood in a time proportional to the number of points,
+      on irregular sampling. On the learning side, recurrent networks that read
+      the time gaps have been used to classify light curves (Naul et al.,
+      2018), and Astromer (Donoso-Oliva et al., 2023) learns representations of
+      them with a transformer. What follows is the deterministic, periodic
+      counterpart: the state-space form of the classical period and Fourier
+      analysis.</p>
+
+      <p>Two facts make this family the natural language for light curves.
+      First, nothing in (4) forces the step \(\Delta\) to be constant: it can be
+      the true gap \(\Delta t_k = t_k - t_{k-1}\) between two observations, so a
+      120-day season gap evolves the state for 120 days and a 2-day step for 2.
+      Second, when \(A\) is diagonal with complex eigenvalues, each component of
+      the state is not merely decaying: it <em>rotates</em>. A rotation is a
+      phase. The architecture already contains the oscillator of §5.</p>
+
+<h2>9 · The classical pipeline is one recurrence</h2>
+
+      <p><strong>A thought experiment.</strong> Take \(K\) arrows in the plane,
+      all starting at the origin. Each time an observation arrives, turn arrow
+      \(k\) by the angle \(k\omega\,\Delta t\), where \(\Delta t\) is the time
+      since the previous observation and \(\omega\) a trial frequency, then add
+      the new magnitude to it. Nothing is folded, no epoch is chosen, no phase is
+      ever assigned to a point. At the end, look at the arrows. Their lengths
+      say how much signal there is at \(\omega, 2\omega, \dots\). Their angles
+      depend on when you look; but the angle of arrow \(k\) minus \(k\) times the
+      angle of arrow&nbsp;1 does not.</p>
+
+      <p>Written as an equation, the bank of arrows is a diagonal state-space
+      recurrence with complex eigenvalues, discretised with the true gaps:</p>
 
       $$
-      x_k = \bar{A}\,x_{k-1} + \bar{B}\,u_k, \qquad y_k = C\,x_k. \tag{3}
+      h_k(n) = e^{\,i k\omega\,\Delta t_n}\, h_k(n-1) + x_n, \qquad
+      \Delta t_n = t_n - t_{n-1}, \qquad k = 1, \dots, K, \tag{5}
       $$
 
-      <p>The contribution of S4 (Gu, Goel &amp; Ré, 2022) is to make this system
-      trainable at scale: a stable parametrization of \(A\) (initialized
-      from HiPPO), and exploitation of the same model's dual reading. Unrolled,
-      the recurrence (3) is equivalent to a convolution with the kernel</p>
+      <p>with \(x_n = m_n - \bar m\). Unrolled, it gives
+      \(h_k(N) = e^{ik\omega t_N} \sum_n x_n e^{-ik\omega t_n}\): a Fourier
+      transform of the irregularly sampled light curve, updated at constant
+      cost per observation. At a single frequency and on regular samples, this
+      is the recursive Fourier transform of signal processing (Goertzel, 1958;
+      the sliding DFT). What changes here is that the angle of each rotation
+      comes from the true, irregular gap between two observations, and that what
+      is read out are the invariants below. Shifting the epoch of the signal by \(\delta\)
+      multiplies \(h_k\) by \(e^{ik\delta}\); so does reading the state later.
+      Hence the two quantities</p>
 
       $$
-      \bar{K} = \left(C\bar{B},\; C\bar{A}\bar{B},\; \dots,\;
-      C\bar{A}^{L-1}\bar{B}\right), \qquad y = u * \bar{K}, \tag{4}
+      \frac{|h_k|}{|h_1|} \;\longrightarrow\; R_{k1}, \qquad
+      \arg h_k - k \arg h_1 \;\longrightarrow\; \varphi_{k1} \pmod{2\pi} \tag{6}
       $$
 
-      <p>computable in \(O(L \log L)\) over a sequence of length \(L\): the
-      recurrence is used at inference (constant cost per measurement), the convolution at
-      training time (parallel over the whole sequence). The model's limitation is
-      its
-      <abbr title="Linear and time-invariant: the matrices A, B, C and the step Δ are identical regardless of input content and position in the sequence.">LTI</abbr>
-      character: \((\bar{A}, \bar{B}, C)\) are fixed, the same dynamics apply to
-      every input.</p>
+      <p>do not depend on when the state is read. When the trial frequency is the
+      right one, the waveform does not change over the survey, and the sampled
+      phases cover the cycle evenly (as they do once a star has many
+      observations spread over many cycles), they converge to the amplitude
+      ratios and phase differences of the Fourier coefficients of the waveform,
+      which is exactly what the catalogue's fit estimates.
+      Folding was a way of computing these invariants by hand; the recurrence
+      computes them directly. When the phase coverage is uneven, the raw sums
+      are biased, because the functions \(e^{ik\omega t_n}\) are no longer
+      orthogonal on the observed dates. A least-squares fit removes that bias,
+      as the generalised Lomb–Scargle periodogram does (Zechmeister &amp;
+      Kürster, 2009); it needs the Gram matrix of the basis, whose entries are
+      the sums \(\sum_n e^{ij\omega t_n}\): more channels of the same
+      recurrence, fed with the constant&nbsp;1. Finally, the energy
+      \(\sum_k |h_k|^2\), scanned over \(\omega\), is the sum of the classical
+      (Schuster) periodograms at \(\omega, 2\omega, \dots\): a multi-harmonic
+      periodogram in its simplest form. It is not the least-squares
+      periodogram, which would also use the Gram channels; the period search
+      below uses this raw energy.</p>
 
-<p><strong>Mamba: selection.</strong> The limitation of LTI is that a single
-      filter applies to the entire sequence: the model cannot choose to
-      keep an important measurement while discarding another. Mamba
-      (Gu &amp; Dao, 2023) lifts this constraint by making the parameters content-dependent:
-      each input \(u_k\) determines, through learned
-      linear projections \(s_\Delta, s_B, s_C\), the parameters
-      used at that specific step:</p>
 
-      $$
-      \Delta_k = \operatorname{softplus}\!\left(s_\Delta(u_k)\right), \qquad
-      B_k = s_B(u_k), \qquad C_k = s_C(u_k). \tag{5}
-      $$
+      <p><strong>What equation (5) is, and what it is not.</strong> It is a
+      structured state-space model in the strict sense: diagonal, complex,
+      discretised with the observation gaps. But its weights are fixed by the
+      physics and do not depend on the input: there is no selectivity and no
+      learning in it. It is the classical pipeline rewritten in state-space
+      form, not a demonstration that Mamba reproduces that pipeline. What it
+      establishes is that the oscillator model of §5 lives naturally inside the
+      family of recurrences that S4 and Mamba belong to, and that a learned
+      model of this family has an exact, physically meaningful layer to start
+      from. Its eigenvalues also have modulus one: the bank never forgets,
+      which is right for a star whose frequency and waveform do not change. A
+      damping \(e^{-\lambda\Delta t}\) gives it a finite memory; following a
+      frequency that drifts (§6) calls for re-estimating the phase and the
+      frequency at each observation, as a phase-locked loop or an extended
+      Kalman filter does.</p>
 
-      <p>The discretization (2) is then recomputed at every step:
-      \(\bar{A}_k = \exp(\Delta_k A)\). The interpretation is direct. A
-      large \(\Delta_k\) drives the state to evolve rapidly, old memory
-      fades, and the current measurement dominates. A small \(\Delta_k\) freezes the state:
-      the current measurement is nearly ignored. \(\Delta_k\) thus acts as an
-      internal, content-driven clock: the model tunes, measurement by
-      measurement, the balance between remembering and forgetting.</p>
+      <p><strong>On the OGLE catalogue.</strong> We ran equation&nbsp;(5) on the
+      raw <em>I</em>-band photometry of 662 LMC stars, 375 RR Lyrae stars of
+      type ab and 287 fundamental-mode classical Cepheids, drawn at random
+      (fixed seed) among the stars that have all four Fourier parameters in the
+      catalogue and at least 80 observations. No point was clipped, and the
+      least-squares channels use four harmonics with equal weights. This first
+      test uses the catalogue period, so it is a reconstruction of the
+      catalogue's numbers from a recurrence, not an independent measurement of
+      them; the period search below removes that input. The step-by-step
+      recurrence and its closed form agree to \(10^{-11}\), as a streaming
+      model must. With the least-squares channels, the catalogue is
+      reproduced to within its own scatter: for Cepheids \(R_{21}\) correlates
+      with the catalogue at 0.999 and \(\varphi_{21}\) is recovered to
+      0.004&nbsp;rad; for the fainter, noisier RR Lyrae stars, 0.955 and
+      0.022&nbsp;rad. Read halfway through the data, \(\varphi_{21}\) already
+      agrees with its final value to 0.07&nbsp;rad: the estimate is truly
+      streaming. And when the dates are shuffled among the magnitudes,
+      \(\varphi_{21}\) becomes a uniform guess: the phase lives in the dates,
+      not in the magnitudes.</p>
 
-      <p>This flexibility comes at a cost: since the parameters vary along the
-      sequence, the recurrence (3) is no longer equivalent to a fixed
-      convolution, and the parallel training route via (4) is no longer available. Mamba
-      replaces it with a parallel scan; the recurrence is associative, and thus
-      computable in parallel by blocks, implemented close to the GPU's
-      fast memory. Mamba-2 (Dao &amp; Gu, 2024) closes the loop by showing,
-      via <em>state space duality</em>, that these selective recurrences and the
-      attention mechanism are two instances of the same family of
-      transformations.</p>
-
-      <div class="callout">
-        <p>The connection to §5 lies in equation (2): \(\bar{A} = \exp(\Delta A)\)
-        depends explicitly on the time step, and nothing forces \(\Delta\) to be constant.
-        By substituting for the learned \(\Delta_k\) (5), or combining with them, the
-        actual gaps \(\Delta t_k = t_k - t_{k-1}\) of the OGLE sampling, an
-        inter-season gap of 120 days translates into a long evolution
-        of the state, quantitatively distinct from an intra-season gap of 2 days,
-        whereas any rank-indexed sequence model conflates the two.</p>
-      </div>
-      <!--
       <figure class="fig">
-        <img src="../../docs/fig_ssm_discretization.png" alt="Diagram: a continuous ODE sampled at irregular steps, with state decay exp(ΔA) proportional to the true time gaps.">
-        <figcaption><strong>A clock that follows the data.</strong> The same ODE, viewed
-        through the actual sampling of §5: between two close measurements, the state
-        evolves little; across an inter-season gap, it evolves for a long time. The step Δ
-        encodes the real time gap instead of ignoring it.</figcaption>
+        <img src="../../docs/fig_fourier_recovery.png" alt="Three panels: catalogue phi21 against the phase invariant of the recurrence; catalogue R21 against the modulus invariant; histogram of phase errors with true and shuffled dates.">
+        <figcaption><strong>Figure 9 — The Fourier parameters, read from a
+        recurrence.</strong> (a) The phase invariant
+        \(\arg h_2 - 2\arg h_1\) against the catalogue \(\varphi_{21}\); no
+        star was folded. (b) The modulus invariant against the catalogue
+        \(R_{21}\). (c) Shuffle the dates and the phase is lost: the error
+        becomes uniform between 0 and π.</figcaption>
       </figure>
-      -->
 
-<h2>7 · Method: representation and training objectives</h2>
+      <p><strong>Removing the last catalogue input.</strong> Scanned over
+      frequency with no catalogue information at all (on a grid with a step of
+      a tenth of the inverse baseline, over 59 RR Lyrae and 34 Cepheids drawn at
+      random, and counting a period as found when it matches the catalogue to
+      one part in a thousand), the bank energy finds the period of 91 of 93
+      stars, to a relative precision of about \(10^{-5}\) set by the grid.
+      Every true frequency competes with a comb of aliases (Figure&nbsp;10);
+      the right one wins when the star has enough points. The two other stars
+      teach more than the 91.
+      OGLE-LMC-RRLYR-40934, observed only 111 times, has its highest peak one
+      sidereal day\(^{-1}\) away from the true frequency: the rotation of the
+      Earth, seen in a star of another galaxy. The least-squares periodogram,
+      which corrects for the uneven coverage of the phases, recovers this one.
+      OGLE-LMC-CEP-0227, the Cepheid in
+      a binary of §5, returns 61.9&nbsp;days, the 309.7-day orbit divided by
+      five: the sharp eclipses spread their power over many harmonics of the
+      orbit, and the star simply has two clocks.</p>
 
-      <p><strong>Input.</strong> The model operates on the raw curve of §1, without
-      folding or feature extraction. Each star is represented by the
-      sequence</p>
-
-      $$
-      u_k = \left(\Delta t_k,\; \tilde{m}_k,\; \sigma_k\right),
-      \qquad k = 1, \dots, L, \tag{6}
-      $$
-
-      <p>where \(\Delta t_k = t_k - t_{k-1}\) is the time gap from the
-      previous measurement, \(\tilde{m}_k\) the per-star normalized magnitude, and
-      \(\sigma_k\) the photometric uncertainty. No label is
-      provided: neither period nor Fourier coefficients, everything the
-      descriptors of §4 encode must be learned by the model, including what
-      folding eliminates (§5).</p>
-
-      <p><strong>Encoder.</strong> A Mamba backbone processes this sequence and
-      produces a representation \(z = f_\theta(u) \in \mathbb{R}^d\), on
-      which two complementary objectives are defined.</p>
-
-      <p><strong>Classification objective.</strong> A linear head predicts
-      one of the six OCVS classes via cross-entropy:</p>
-
-      $$
-      \mathcal{L}_{\mathrm{ce}}
-      = -\log p_\theta\!\left(y \mid z\right), \tag{7}
-      $$
-
-      <p>where \(y\) is the class label. This objective provides the direct
-      point of comparison with the literature (§8), but only constrains the
-      decision boundary: two very different representations can
-      produce the same classifier.</p>
-
-      <p><strong>Shape-supervised contrastive objective.</strong> A triplet
-      loss structures the latent space beyond class boundaries. For
-      an anchor \(z_a\), a positive \(z_p\), and a negative \(z_n\),</p>
-
-      $$
-      \mathcal{L}_{\mathrm{tri}}
-      = \max\!\left(0,\;
-      \left\lVert z_a - z_p \right\rVert^2
-      - \left\lVert z_a - z_n \right\rVert^2
-      + \alpha\right), \tag{8}
-      $$
-
-      <p>with \(\alpha > 0\) the margin. The decisive point is how pairs are
-      chosen: positives and negatives are not defined solely by the class
-      label, but by the
-      <abbr title="Dynamic Time Warping: a distance between sequences that allows local warping of the time axis, and thus measures shape similarity robust to phase shifts and cadence differences.">DTW distance</abbr>
-      between folded curves, the positive is a curve with low DTW distance to
-      the anchor, the negative one with high distance. Folding, whose
-      limitations as a representation were established in §5, is thus
-      redeployed as a similarity supervisor: the notion of proximity injected into (8) is
-      a physically meaningful shape similarity, not a data-augmentation
-      artifact.</p>
-
-      <p>The total objective combines both terms,</p>
-
-      $$
-      \mathcal{L} = \mathcal{L}_{\mathrm{ce}}
-      + \lambda\, \mathcal{L}_{\mathrm{tri}}, \tag{9}
-      $$
-
-      <p>where \(\lambda > 0\) sets the relative weight of the contrastive structure.</p>
-
-      <div class="callout">
-        <p>The division of labor between (7) and (8) is deliberate: classification
-        ensures that the latent space <em>separates</em> the classes,
-        the contrastive term ensures that it <em>organizes</em> them. Two curves of
-        the same class but distinct morphologies, an RRab and an RRc, a
-        BL&nbsp;Her and an RV&nbsp;Tau, should occupy different regions
-        of the latent space, without any subclass label ever being
-        provided to the model. §8 quantifies this property precisely.</p>
-      </div>
-
-      <!--
       <figure class="fig">
-        <img src="../../docs/fig_pipeline.png" alt="Pipeline diagram: raw sequence (Δt, magnitude, error) → Mamba backbone → latent space, with dual supervision classification + DTW triplet.">
-        <figcaption><strong>Overview.</strong> The raw curve enters as is;
-        the dual supervision — class labels on one side, DTW similarity
-        on the other — sculpts a shared latent space.</figcaption>
+        <img src="../../docs/fig_bank_periodograms.png" alt="Bank energy against trial frequency for three stars: a typical RR Lyrae, an RR Lyrae whose highest peak is the sidereal-day alias, and a Cepheid in an eclipsing binary dominated by orbital harmonics.">
+        <figcaption><strong>Figure 10 — The period search as the energy of the
+        bank.</strong> Top: a typical RR Lyrae star; the catalogue frequency
+        (dashed) is the highest peak, inside the comb of aliases that the
+        sampling imprints on every star. Middle: with 111 observations, the alias
+        one sidereal day\(^{-1}\) away wins. Bottom: a Cepheid in a 309.7-day
+        eclipsing binary; the strongest power sits on harmonics of the orbit
+        (thin lines), the pulsation (dashed) on its own.</figcaption>
       </figure>
-      -->
 
-<h2>8 · Evaluation: beyond accuracy, the geometry of the latent space</h2>
+      <p><strong>Against Lomb–Scargle, and on harder classes.</strong> On the
+      same stars and the same frequency grid, we compared the bank energy with
+      the classical Lomb–Scargle periodogram and with its least-squares,
+      three-harmonic version, and extended the test to Delta Scuti stars and
+      eclipsing binaries drawn at random (Table&nbsp;2). The bank does as well as
+      the three-harmonic least-squares periodogram on every class, and as well as
+      Lomb–Scargle except for the one RR Lyrae star above. Eclipsing binaries
+      behave differently, and for a physical reason: when the two eclipses are
+      alike, the light curve almost repeats twice per orbit, and every
+      periodogram is drawn to half the period. The harmonics of the bank tell the
+      two eclipses apart in 8 cases out of 20, against none for the
+      one-harmonic periodogram.</p>
 
-      <p>The point of comparison is set by recent literature on
-      light curve classification, in particular multimodal approaches
-      such as AstroM³, with a quantitative target: exceeding
-      91.5&nbsp;% accuracy on the six OGLE-IV classes for the Large
-      Magellanic Cloud. Accuracy, however, remains a poor summary of what a model
-      has learned: two models with the same score can produce radically
-      different internal representations. Evaluation therefore focuses, beyond the
-      score, on three properties of the latent space.</p>
+      <table class="data-table">
+        <thead><tr><th>class</th><th>stars</th><th>bank energy</th><th>Lomb–Scargle</th><th>Lomb–Scargle, 3 harmonics</th></tr></thead>
+        <tbody>
+          <tr><td>RR Lyrae ab</td><td>59</td><td>58</td><td>59</td><td>59</td></tr>
+          <tr><td>classical Cepheids</td><td>34</td><td>33</td><td>33</td><td>33</td></tr>
+          <tr><td>Delta Scuti</td><td>20</td><td>19 (1 at 2<em>P</em>)</td><td>20</td><td>19 (1 at 2<em>P</em>)</td></tr>
+          <tr><td>eclipsing binaries</td><td>20</td><td>8 at <em>P</em>, 11 at <em>P</em>/2</td><td>0 at <em>P</em>, 18 at <em>P</em>/2</td><td>7 at <em>P</em>, 12 at <em>P</em>/2</td></tr>
+        </tbody>
+      </table>
+      <p class="table-caption"><strong>Table 2 — Periods recovered without any
+      catalogue input.</strong> Same stars and same grid for the three methods;
+      a period counts as found when it matches the catalogue to one part in a
+      thousand. The only Cepheid missed by all three is OGLE-LMC-CEP-0227, the
+      star with two clocks.</p>
 
-      <p><strong>Alignment and uniformity.</strong> Wang &amp; Isola (2020)
-      decompose the quality of a contrastive representation, normalized on the
-      unit sphere, into two quantities. Alignment measures the closeness of
-      positive pairs,</p>
+<h2>10 · How precisely a period can be known</h2>
+
+      <p>OGLE quotes periods to seven or eight significant figures: the RR Lyrae
+      star OGLE-LMC-RRLYR-05624 has \(P = 0.6339692\)&nbsp;d with an uncertainty
+      of \(4.6\times10^{-6}\)&nbsp;d, from points uncertain by five per cent each.
+      Where does such precision come from? From the model, in two lines. With
+      the Gaussian noise of equation&nbsp;(1), of variance \(\sigma_n^2\) at
+      point \(n\), and times centred on their mean \(\bar t\), the information
+      the data carry about the frequency is the Fisher information</p>
 
       $$
-      \mathcal{L}_{\mathrm{align}}
-      = \mathbb{E}_{(x, x^{+}) \sim p_{\mathrm{pos}}}
-      \left\lVert f(x) - f(x^{+}) \right\rVert^2, \tag{10}
+      I_{\omega\omega} = \sum_n \frac{1}{\sigma_n^2} \Big( \sum_k k A_k\,(t_n - \bar t)\,\sin\big(k\omega (t_n - \bar t) + \varphi_k\big) \Big)^2, \tag{7}
       $$
 
-      <p>and uniformity the degree to which the set of representations
-      occupies the sphere,</p>
+      <p>and no unbiased estimate does better than
+      \(\sigma_\omega = I_{\omega\omega}^{-1/2}\) when the amplitudes and phases
+      are known (Rife &amp; Boorstyn, 1974). They are not known: they are
+      estimated with the frequency. The honest bound inverts the full Fisher
+      matrix of the mean, the amplitudes, the phases and the frequency, which
+      amounts to removing the nuisance parameters by a Schur complement.
+      Centring the times makes the frequency nearly uncorrelated with the
+      phases, and on our stars the full bound is only 0.6% wider than (7) in
+      the median, 13% at most. For constant noise \(\sigma_n = \sigma\), one
+      harmonic and points spread evenly over a baseline \(T\), (7) reduces
+      to</p>
 
       $$
-      \mathcal{L}_{\mathrm{unif}}
-      = \log \, \mathbb{E}_{x, x' \sim p_{\mathrm{data}}}
-      \exp\!\left(-2 \left\lVert f(x) - f(x') \right\rVert^2\right). \tag{11}
+      \sigma_f = \frac{\sqrt6\,\sigma}{\pi A_1 \sqrt N\, T}. \tag{8}
       $$
 
-      <p>A good representation minimizes both: similar pairs close together
-      (10), without the whole set collapsing onto a few directions (11). In
-      our setting, \(p_{\mathrm{pos}}\) is defined by the DTW similarity of §7, and
-      both metrics directly evaluate what objective (8) was
-      meant to produce.</p>
+      <p>The precision improves as \(1/T\), because a frequency error
+      accumulates into a phase error that grows with the baseline, and as
+      \(1/\sqrt N\), like any average. Each harmonic enters (7) with a weight
+      \(k^2\): a sharp light curve is a better clock than a smooth one of the
+      same amplitude, because its steep branch pins down the time. The sawtooth
+      of an RRab star is a finer clock than the near-sinusoid of a Delta Scuti
+      star.</p>
 
-      <p><strong>Neighborhood consistency.</strong> For each star, the
-      fraction of its \(k\) nearest neighbors in the latent space sharing
-      its class, subclass, or period range. This local diagnostic
-      complements the two global quantities (10)–(11): it detects regions where
-      the geometry is locally inconsistent even when the aggregate
-      statistics are good.</p>
+      <figure class="fig">
+        <img src="../../docs/fig_period_precision.png" alt="Log-log scatter of the Cramér–Rao bound of the model against the period uncertainty published by OGLE, for RR Lyrae and Cepheids, along the line of equality.">
+        <figcaption><strong>Figure 11 — The precision of a period, predicted.</strong>
+        (a) The Cramér–Rao bound with all nuisance parameters profiled out,
+        computed for each star from its noise, its number of points, its dates
+        and the shape of its light curve, against the uncertainty OGLE
+        publishes. (b) The ratio of the two: median 0.86 for RR Lyrae stars and
+        1.15 for Cepheids, across two orders of magnitude.</figcaption>
+      </figure>
 
-      <p><strong>Emergence of subclasses.</strong> The most demanding test:
-      projecting the latent space into two dimensions
-      (<abbr title="Uniform Manifold Approximation and Projection: a nonlinear dimensionality reduction method that preserves local neighborhood structure.">UMAP</abbr>)
-      and examining whether the subtypes of §2: RRab/RRc,
-      BL&nbsp;Her/W&nbsp;Vir/RV&nbsp;Tau, contact/detached binaries, form
-      distinct regions, even though no subclass label was
-      provided during training. An emergent separation would indicate that the
-      representation captures structure finer than the supervision received:
-      the latent geometry would reflect the underlying physics, rather than the
-      taxonomy imposed alone.</p>
+      <p>Two remarks fix what this agreement means. For the figure, \(\sigma_n\)
+      is taken the same for all points of a star, equal to its scatter around
+      its fitted curve; using instead the
+      per-point errors published with the photometry, rescaled because they
+      underestimate the scatter by a factor of about 1.6 to 1.8, gives ratios
+      of 0.80 and 1.14. And OGLE's uncertainties come themselves from a
+      least-squares fit, whose covariance is this Fisher information. The
+      agreement is therefore a consistency between two calculations built on
+      the same model, not an external validation of the bound. What it shows is
+      that the oscillator model is the one the catalogue already uses
+      implicitly, and that the precision of a period has a closed form whose
+      ingredients, noise, number of points, baseline and sharpness of the
+      waveform, are all physical.</p>
+
+<h2>11 · What survives without the dates</h2>
+
+      <p>Take a light curve and shuffle it like a pack of cards: the magnitudes
+      are all there, the dates are gone. What can still be known? When the
+      period is much shorter than the gaps between observations, as for
+      RR Lyrae and Delta Scuti stars, the shuffled magnitudes are simply a
+      sample from the <em>distribution of values</em> of the waveform, and
+      nothing more. Here is a way to feel the loss. Play the film of a Cepheid
+      backwards: the fast rise and slow decline become a slow rise and a fast
+      decline, something no Cepheid does. Yet the reversed curve takes exactly
+      the same values, each for the same fraction of the cycle. Time reversal
+      changes \(\varphi_{k1}\) into \(-\varphi_{k1}\) and leaves every \(R_{k1}\)
+      alone. Without the dates, a star and its time-reversed twin are the same
+      star.</p>
+
+      <p>And yet the shuffled pack still knows a surprising amount about the
+      period. We measured, class by class over the catalogue, how much of the
+      spread of \(\log P\) can be predicted from the distribution of values
+      alone. Four channels carry it, and each is a relation astronomy has known
+      for a century or more.</p>
+
+      <figure class="fig">
+        <img src="../../docs/fig_three_channels.png" alt="Three panels for fundamental-mode Cepheids: amplitude against log period, phi21 against log period with the 10-day discontinuity, and mean I magnitude against log period for the LMC and SMC with parallel fits.">
+        <figcaption><strong>Figure 12 — Three channels, on classical Cepheids.</strong>
+        (a) Amplitude: the Bailey relation, weak here. (b) Shape: \(\varphi_{21}\)
+        follows the period closely, with the Hertzsprung jump at 10&nbsp;days; the
+        Fourier shape alone predicts 91% of the period spread. (c) Level: the Leavitt
+        law, drawn separately for the two Magellanic Clouds.</figcaption>
+      </figure>
+
+      <p><strong>Bailey</strong> (amplitude): a real channel for RRab stars,
+      which carries 41% of their period spread. <strong>Hertzsprung</strong>
+      (shape): the strongest of all, 91% for classical Cepheids, through the
+      resonance of §6. <strong>Leavitt</strong> (mean level): the
+      period–luminosity relation. It works inside a survey of the Magellanic
+      Clouds only because every star there is at nearly the same distance, and
+      the data show the signature of a distance: fitted separately in the two
+      Clouds, the relation has the same slope (−2.91 and −2.93&nbsp;mag per dex),
+      and its zero points differ by 0.40&nbsp;mag. The difference of distance
+      modulus between the Clouds is 0.50&nbsp;mag (18.477, Pietrzyński et al.,
+      2019; 18.977, Graczyk et al., 2020). The remaining 0.1&nbsp;mag is of the
+      size expected from what this simple fit ignores: interstellar reddening
+      (the <em>I</em> magnitudes are not corrected for it here), the difference
+      of metallicity between the Clouds, and the depth of the SMC along the line
+      of sight. The mean level of a Magellanic light curve is a luminosity read
+      through a nearly fixed distance.</p>
+
+      <p><strong>Kepler</strong> (duty cycle) is the fourth channel, and the
+      most instructive, because the catalogue does not record it. An eclipsing
+      binary spends a fraction \(w\) of its orbit in eclipse, and a shuffled
+      pack still shows that fraction: it is the weight of the faint tail of the
+      histogram (Figure&nbsp;13).</p>
+
+      <figure class="fig fig--wide">
+        <img src="../../docs/fig_eclipse_shuffle.png" alt="Two detached eclipsing binaries of similar depth, periods 1.32 and 9.86 days: on the left the folded I-band light curve, on the right the histogram of the same magnitudes; points fainter than the dashed line are in eclipse.">
+        <figcaption><strong>Figure 13 — The duty cycle of two eclipsing
+        binaries.</strong> Two detached systems from the OGLE LMC catalogue with
+        eclipses of similar depth. Left: the light curve folded at the catalogue
+        period. Right: the histogram of the same magnitudes, which uses no date.
+        Points below the dashed line (35&nbsp;% of the full depth) are counted as
+        in eclipse; their fraction is \(w\). It falls by a factor 5 when the
+        period grows by a factor 7.5; \(P^{-2/3}\) alone would give a factor
+        3.8.</figcaption>
+      </figure>
+
+      <p><strong>The simplest model.</strong> Two spheres on a circular orbit of
+      separation \(a\), seen edge-on, overlap while their projected separation
+      \(a|\sin\theta|\) is below \(R_1+R_2\). The fraction of the orbit spent in
+      eclipse is</p>
+
+      $$
+      w = \frac{2}{\pi}\arcsin\frac{R_1+R_2}{a} \simeq \frac{2}{\pi}\,\frac{R_1+R_2}{a},
+      \qquad a^3 = \frac{G(M_1+M_2)P^2}{4\pi^2}
+      \quad\Longrightarrow\quad w \propto \frac{R_1+R_2}{(M_1+M_2)^{1/3}}\,P^{-2/3}. \tag{9}
+      $$
+
+      <p>The law \(w \propto P^{-2/3}\) holds only for a given pair of stars; real
+      systems differ in their radii, their masses and their orientation, and
+      the refinements below take these in turn. Orders of magnitude first. The
+      eclipsing binaries OGLE sees in the LMC
+      at a period of one day are A-type pairs, about 2.5&nbsp;\(M_\odot\) and
+      2&nbsp;\(R_\odot\) each; they orbit at \(a \approx 7\,R_\odot\). Counting
+      as "in eclipse" the points deeper than 35% of the full depth, the model
+      gives \(w \approx 0.19\) at one day and 0.09 at three days; the data give
+      0.25 and 0.12. Two spheres on a circle get the size right. Then the
+      refinements, each measured on 5&nbsp;851 LMC systems.</p>
+
+      <p><em>Contact binaries.</em> In a contact system both stars fill their
+      Roche lobes, whose radius is a fixed fraction of \(a\) set by the mass
+      ratio alone (Eggleton, 1983). Then \(w\) no longer depends on the period
+      at all. The prediction is a slope of zero; the 201 contact systems give
+      \(+0.02\) (68% interval 0.00 to 0.05).</p>
+
+      <p><em>Inclination.</em> Away from edge-on, eclipses follow a shorter
+      chord, which lowers \(w\) by a factor unrelated to the period. Deep
+      eclipses select systems seen nearly edge-on, and keeping only them moves
+      the slope of the detached systems from −0.26 to −0.37.</p>
+
+      <p><em>Which stars eclipse at all.</em> For a random orientation, a binary
+      eclipses only if \(\cos i \lt (R_1+R_2)/a\): the probability that it
+      eclipses is the very ratio that sets \(w\). At long periods, only systems
+      with large stars eclipse, and the data show it: from one day to thirty,
+      the typical detached system becomes 6.3 times brighter in the <em>I</em>
+      band and redder (\(V-I\) from 0.25 to 0.76), a giant rather than a dwarf.
+      Taking that ratio as a ratio of luminosities and rough temperatures for
+      the two colours, Stefan–Boltzmann gives radii about five times larger
+      (between 4.5 and 5.5, since the colours are not corrected for reddening).
+      Kepler at fixed stars predicts that \(w\) falls by
+      \(30^{2/3} \approx 9.7\) between one and thirty days; with radii about five
+      times larger, by about 2 (1.8 to 2.2). The data give 2.2.</p>
+
+      <figure class="fig">
+        <img src="../../docs/fig_kepler_ladder.png" alt="Left: duty cycle against period for deep detached eclipsing binaries and for contact binaries, with the two-A-star model. Right: the slope of log w against log P, model by model, between the detached prediction of -2/3 and the contact prediction of 0.">
+        <figcaption><strong>Figure 14 — Kepler's third law, read from shuffled
+        magnitudes.</strong> (a) Fraction of points in eclipse against period,
+        for detached systems seen nearly edge-on (grey) and for contact systems
+        (brown); the line is the two-A-star model. (b) The slope
+        \(\mathrm{d}\log w/\mathrm{d}\log P\), one assumption at a time, between
+        the two physical predictions: \(-2/3\) for detached stars, \(0\) for
+        contact systems. Bars are 68% bootstrap intervals.</figcaption>
+      </figure>
+
+      <p>Computed from the raw magnitudes alone, never from the dates, the
+      distribution of values of an eclipsing binary predicts 46% of the spread of
+      \(\log P\) over the 5&nbsp;851 LMC systems; the two eclipse depths
+      tabulated in the catalogue predict 6%. The period of an eclipsing binary is written in how
+      often it is faint.</p>
+
+<h2>12 · A ladder of what a light curve teaches</h2>
+
+      <p>The model sorts the information in a light curve by what it costs to
+      extract. Each rung needs more of the data than the one below, teaches
+      something the one below cannot, and has its own way of failing.</p>
+
+      <figure class="fig">
+        <img src="../../docs/fig_ladder.svg" alt="Schematic ladder of four rungs: the shuffled magnitudes, the rate, the shape, and the clock over decades, with what each costs on the left and what each teaches on the right.">
+        <figcaption><strong>Figure 15 — What a light curve can teach, ordered by
+        what it costs.</strong> Rung&nbsp;0 survives the loss of the dates
+        (§11). Above it, the dates are needed, and the first thing they buy is
+        the rate (§9). The shape needs the rate. Evolution and companions need a
+        phase that stays coherent for years (§6).</figcaption>
+      </figure>
+
+      <p>The same ladder appears in other sciences. Recovering a signal on a
+      circle when each copy is rotated by an unknown angle is the central
+      problem of cryo-electron microscopy, where it is called multi-reference
+      alignment (Perry et al., 2019); rung&nbsp;0 is its extreme case, with one
+      unknown rotation per sample. Following the phase of a clock for decades
+      and reading its departures as physics is pulsar timing. Separating an
+      expensive frequency search from cheap tracking of a locked frequency is
+      how engineers follow oscillators in real time. All of these meet in
+      equation&nbsp;(5). Once a star's frequency has been found, everything
+      else runs at constant cost per observation: a shape and a precision from
+      a single state, updated each time a new measurement arrives.</p>
 
       <div class="callout">
-        <p>This is the question that motivates the project beyond the score: to what
-        extent does the physical structure of a dynamical system: pulsation modes,
-        period, orbital configuration, show up in the geometry of the
-        representation learned by a sequential architecture? Variable stars are a
-        privileged testbed: the physical ground truth
-        is known, catalogued, and independent of the model being evaluated.</p>
+        <p>A light curve is not a time series that happens to come from the sky.
+        It is the record of a physical oscillator, sampled by a rotating planet.
+        Once that is written down, the tools of astrophotometry stop being a
+        collection and become consequences of one model, a model that fits in
+        the recurrence modern sequence learning already uses. What a period
+        teaches, a density, an orbit, an evolutionary speed, an unseen
+        companion, can be read from the state of that recurrence, one
+        observation at a time.</p>
       </div>
 
-      <h2>Results forthcoming</h2>
+      <h2>References</h2>
 
-      <p>This section will present the learning
-      curves, UMAP projections of the latent space, and quantitative comparison
-      with the baselines.</p>
+      <p class="refs">
+        Bailey (1902), <em>Ann. Harvard Coll. Obs.</em> 38 ·
+        Buchler &amp; Goupil (1984), <em>ApJ</em> 279, 394 ·
+        Dao &amp; Gu (2024), <a href="https://arxiv.org/abs/2405.21060">arXiv:2405.21060</a> ·
+        Donoso-Oliva et al. (2023), <em>A&amp;A</em> 670, A54 ·
+        Eggleton (1983), <em>ApJ</em> 268, 368 ·
+        Foreman-Mackey et al. (2017), <em>AJ</em> 154, 220 ·
+        Goertzel (1958), <em>Amer. Math. Monthly</em> 65, 34 ·
+        Graczyk et al. (2020), <em>ApJ</em> 904, 13 ·
+        Gu et al. (2020), <a href="https://arxiv.org/abs/2008.07669">HiPPO, arXiv:2008.07669</a> ·
+        Gu, Goel &amp; Ré (2022), <a href="https://arxiv.org/abs/2111.00396">S4, arXiv:2111.00396</a> ·
+        Gu &amp; Dao (2023), <a href="https://arxiv.org/abs/2312.00752">Mamba, arXiv:2312.00752</a> ·
+        Jurcsik &amp; Kovács (1996), <em>A&amp;A</em> 312, 111 ·
+        Kelly et al. (2014), <em>ApJ</em> 788, 33 ·
+        Leavitt &amp; Pickering (1912), <em>Harvard Coll. Obs. Circ.</em> 173 ·
+        Murphy et al. (2014), <em>MNRAS</em> 441, 2515 ·
+        Murphy et al. (2018), <em>MNRAS</em> 474, 4322 ·
+        Nakao (2016), <em>Contemp. Phys.</em> 57, 188 ·
+        Naul et al. (2018), <em>Nature Astron.</em> 2, 151 ·
+        Perry et al. (2019), <em>SIAM J. Math. Data Sci.</em> 1, 497 ·
+        Pietrzyński et al. (2010), <em>Nature</em> 468, 542 ·
+        Pietrzyński et al. (2019), <em>Nature</em> 567, 200 ·
+        Poleski (2008), <em>Acta Astron.</em> 58, 313 ·
+        Rife &amp; Boorstyn (1974), <em>IEEE Trans. Inf. Theory</em> 20, 591 ·
+        Simon &amp; Lee (1981), <em>ApJ</em> 248, 291 ·
+        Simon &amp; Schmidt (1976), <em>ApJ</em> 205, 162 ·
+        Udalski, Szymański &amp; Szymański (2015), <em>Acta Astron.</em> 65, 1 ·
+        Zechmeister &amp; Kürster (2009), <em>A&amp;A</em> 496, 577
+      </p>
 
       <footer>© <span id="yr"></span> Neyl Gasmi</footer>
 

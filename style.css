@@ -120,6 +120,11 @@ hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
   font-family: 'Inter', sans-serif; background: var(--surface); border: 1px solid var(--border);
   color: #44403a; font-size: .78rem; padding: .3rem .85rem; border-radius: 3px;
 }
+/* KaTeX equation numbers also use .tag: keep them plain and discreet */
+.katex .tag {
+  font-family: inherit; background: none; border: 0; padding: 0; border-radius: 0;
+  font-size: .85em; color: var(--subtle);
+}
 
 
 .refs a + a::before,
